@@ -21,35 +21,94 @@ export default function AdminLoginScreen({ onLoginSuccess }) {
   const [mpin, setMpin] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
+  // const handleAdminLogin = async () => {
+  //   if (!phone || !mpin) {
+  //     Alert.alert("Error", "Please enter your Admin Phone and M-PIN");
+  //     return;
+  //   }
+
+  //   setIsLoading(true);
+
+  //   try {
+  //     // Hit the new dedicated admin route
+  //     const response = await api.post("/admin/login", {
+  //       phone_number: phone,
+  //       mpin: mpin,
+  //     });
+
+  //     console.log('Admin login response:', response.status, response.data);
+
+  //     if (res.data?.token) {
+  //       await AsyncStorage.setItem('adminToken', response.data.token);
+  //     }
+
+  //     // await AsyncStorage.setItem("adminToken", response.data.token);
+  //     await AsyncStorage.setItem(
+  //       "adminData",
+  //       JSON.stringify(response.data.user),
+  //     );
+
+  //     setIsLoading(false);
+  //     onLoginSuccess(response.data.user);
+  //   } catch (error) {
+  //     console.log(
+  //       'Admin login failed:',
+  //       err.response?.status,
+  //       err.response?.data || err.message
+  //     );
+  //     setIsLoading(false);
+  //     const errorMsg = error.response?.data?.error || "Network Error";
+  //     // Alert.alert("Access Denied", errorMsg);
+  //     Alert.alert(
+  //       'Access Denied',
+  //       err.response?.data?.error || err.message || 'Login failed'
+  //     );
+  //   }
+  // };
+
+
   const handleAdminLogin = async () => {
-    if (!phone || !mpin) {
-      Alert.alert("Error", "Please enter your Admin Phone and M-PIN");
-      return;
-    }
+      if (!phone || !mpin) {
+        Alert.alert("Error", "Please enter your Admin Phone and M-PIN");
+        return;
+      }
 
-    setIsLoading(true);
+      setIsLoading(true);
 
-    try {
-      // Hit the new dedicated admin route
-      const response = await api.post("/admin/login", {
-        phone_number: phone,
-        mpin: mpin,
-      });
+      try {
+        const response = await api.post("/admin/login", {
+          phone_number: phone.trim(),
+          mpin: mpin.trim(),
+        });
 
-      await AsyncStorage.setItem("adminToken", response.data.token);
-      await AsyncStorage.setItem(
-        "adminData",
-        JSON.stringify(response.data.user),
-      );
+        const { token, user } = response.data || {};
 
-      setIsLoading(false);
-      onLoginSuccess(response.data.user);
-    } catch (error) {
-      setIsLoading(false);
-      const errorMsg = error.response?.data?.error || "Network Error";
-      Alert.alert("Access Denied", errorMsg);
-    }
-  };
+        if (!token || !user) {
+          throw new Error("Invalid login response from server.");
+        }
+
+        await AsyncStorage.setItem("adminToken", token);
+        await AsyncStorage.setItem("adminData", JSON.stringify(user));
+
+        // Set header immediately for the first dashboard requests
+        api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+
+        onLoginSuccess(user);
+      } catch (error) {
+        console.log(
+          "Admin login failed:",
+          error.response?.status,
+          error.response?.data || error.message
+        );
+        Alert.alert(
+          "Access Denied",
+          error.response?.data?.error || error.message || "Login failed"
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
 
   return (
     <KeyboardAvoidingView
